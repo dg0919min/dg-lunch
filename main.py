@@ -13,39 +13,68 @@ st.title("💗 두근두근 급식실")
 st.subheader("12월 3일(목) 점심 메뉴")
 st.write("오늘의 급식 메뉴에 하트를 눌러 주세요!")
 
-# 오늘의 급식 메뉴
+# 메뉴 이름과 그림 주소를 함께 저장
 menus = [
-    "친환경잡곡밥",
-    "꿀호떡",
-    "설렁탕",
-    "고등어무조림",
-    "시금치나물",
-    "미트볼데리야끼볶음",
-    "배추김치"
+    {
+        "name": "친환경잡곡밥",
+        "image": "https://greatsong.github.io/screens/meal/d/c53d23e437.webp"
+    },
+    {
+        "name": "꿀호떡",
+        "image": "https://greatsong.github.io/screens/meal/d/59b516dc57.webp"
+    },
+    {
+        "name": "설렁탕",
+        "image": "https://greatsong.github.io/screens/meal/d/5e8289afa5.webp"
+    },
+    {
+        "name": "고등어무조림",
+        "image": "https://greatsong.github.io/screens/meal/d/99642e7234.webp"
+    },
+    {
+        "name": "시금치나물",
+        "image": "https://greatsong.github.io/screens/meal/d/84e0a53dd7.webp"
+    },
+    {
+        "name": "미트볼데리야끼볶음",
+        "image": "https://greatsong.github.io/screens/meal/d/9a1ecd6e01.webp"
+    },
+    {
+        "name": "배추김치",
+        "image": "https://greatsong.github.io/screens/meal/d/5c64fa15e3.webp"
+    }
 ]
 
 # 메뉴별 하트 수를 저장할 공간 만들기
-# 처음 실행할 때만 각 메뉴의 하트 수를 0으로 설정
+# 처음 실행할 때만 모든 메뉴의 하트 수를 0으로 설정
 if "hearts" not in st.session_state:
     st.session_state.hearts = [0] * len(menus)
 
 # 메뉴를 한 줄씩 화면에 표시하기
 for i, menu in enumerate(menus):
 
-    # 메뉴 이름과 하트 버튼을 같은 줄에 배치
-    col1, col2 = st.columns([4, 1])
+    # 그림, 메뉴 이름, 하트 버튼을 각각 배치할 공간 만들기
+    col1, col2, col3 = st.columns([1, 4, 1])
 
+    # 메뉴 그림 표시
     with col1:
-        st.write(f"🍽️ {menu}")
+        st.image(
+            menu["image"],
+            width=70
+        )
 
+    # 메뉴 이름 표시
     with col2:
-        # 버튼을 누르면 해당 메뉴의 하트 수가 1 증가
+        st.write(menu["name"])
+
+    # 하트 버튼 표시
+    with col3:
         if st.button(
             f"❤️ {st.session_state.hearts[i]}",
             key=f"heart_{i}"
         ):
+            # 버튼을 누른 메뉴의 하트 수만 1 증가
             st.session_state.hearts[i] += 1
 
-            # 버튼을 누른 후 화면을 다시 표시
+            # 변경된 하트 수를 화면에 반영
             st.rerun()
-
