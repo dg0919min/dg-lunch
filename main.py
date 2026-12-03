@@ -3,13 +3,13 @@ import streamlit as st
 
 # 페이지 기본 설정
 st.set_page_config(
-    page_title="두근두근 급식실",
-    page_icon="💗",
+    page_title="당곡고등학교 급식실",
+    page_icon="😆",
     layout="centered"
 )
 
 # 앱 제목
-st.title("💗 두근두근 급식실")
+st.title("당곡고등학교 급식실")
 st.subheader("12월 3일(목) 점심 메뉴")
 st.write("오늘의 급식 메뉴에 하트와 깨진 하트를 눌러 주세요!")
 
