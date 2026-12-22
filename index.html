@@ -3,35 +3,70 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>당곡고등학교 급식</title>
+  <title>🎄 당곡고등학교 크리스마스 급식</title>
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
+      min-height: 100vh;
       padding: 24px 16px;
       font-family: system-ui, "Malgun Gothic", sans-serif;
-      background: #f3f6fb;
-      color: #1f2937;
+      background: #000;
+      color: #fff8e7;
+    }
+    #effect {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
     }
     main {
       max-width: 420px;
       margin: 0 auto;
       padding: 24px;
-      background: #fff;
+      background: #0f2e1f;
+      border: 4px solid #c62828;
       border-radius: 16px;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+      box-shadow: 0 0 24px rgba(255, 215, 0, 0.35);
       text-align: center;
     }
-    h1 { font-size: 1.4rem; margin-top: 0; }
-    input { font: inherit; padding: 8px 12px; }
+    h1 { font-size: 1.4rem; color: #ffd54f; }
+    input { font: inherit; padding: 8px 12px; color-scheme: dark; }
     ul { list-style: none; padding: 0; }
-    li { padding: 10px; border-bottom: 1px solid #e5e7eb; }
-    #calorie { font-weight: bold; color: #2563eb; }
+    li { padding: 10px; border-bottom: 1px dashed #66bb6a; }
+    li::before { content: "🎁 "; }
+    #calorie { font-weight: bold; color: #ffd54f; }
+    .lights { display: flex; justify-content: space-between; }
+    .lights span {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ff5252;
+      box-shadow: 0 0 10px 3px #ff5252;
+      animation: blink 1.2s infinite alternate;
+    }
+    .lights span:nth-child(even) {
+      background: #ffd54f;
+      box-shadow: 0 0 10px 3px #ffd54f;
+      animation-delay: 0.6s;
+    }
+    @keyframes blink { to { opacity: 0.25; } }
+    .trees { font-size: 2rem; margin-top: 16px; }
   </style>
 </head>
 <body>
+  <canvas id="effect" aria-hidden="true"></canvas>
+
   <main>
-    <h1>🍚 당곡고등학교 점심</h1>
+    <div class="lights" aria-hidden="true">
+      <span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span>
+    </div>
+
+    <h1>🎅 당곡고 크리스마스 점심 🔔</h1>
 
     <label for="date">날짜 선택</label>
     <input type="date" id="date">
@@ -41,9 +76,12 @@
       <ul id="menu"></ul>
       <p id="calorie"></p>
     </div>
+
+    <div class="trees" aria-hidden="true">🎄 ⛄ 🎄</div>
   </main>
 
   <script>
+    // ───── 급식 ─────
     const API_URL = "https://open.neis.go.kr/hub/mealServiceDietInfo";
 
     const dateInput = document.getElementById("date");
@@ -51,10 +89,8 @@
     const menu = document.getElementById("menu");
     const calorie = document.getElementById("calorie");
 
-    // 가장 마지막에 보낸 요청 번호
     let latestRequest = 0;
 
-    // 한국 시간 기준 오늘 날짜를 YYYY-MM-DD 형태로 만들기
     function getKoreaToday() {
       const parts = new Intl.DateTimeFormat("en-US", {
         timeZone: "Asia/Seoul",
@@ -67,7 +103,6 @@
       return `${get("year")}-${get("month")}-${get("day")}`;
     }
 
-    // "<br/>"로 메뉴를 나누고 알레르기 번호 괄호 지우기
     function parseMenu(text) {
       return text
         .split(/<br\s*\/?>/i)
@@ -101,12 +136,11 @@
         if (!response.ok) throw new Error(`HTTP 오류 ${response.status}`);
         const data = await response.json();
 
-        // 그사이 다른 날짜를 골랐다면 이전 결과는 버리기
         if (requestId !== latestRequest) return;
 
         if (!data.mealServiceDietInfo) {
           if (data.RESULT && data.RESULT.CODE === "INFO-200") {
-            message.textContent = "이날은 급식 정보가 없어요.";
+            message.textContent = "이날은 급식 정보가 없어요. ⛄";
             return;
           }
           throw new Error(data.RESULT ? data.RESULT.MESSAGE : "알 수 없는 응답");
@@ -133,6 +167,90 @@
 
     dateInput.value = getKoreaToday();
     loadMeal(dateInput.value);
+
+    // ───── 화면 효과 ─────
+    const canvas = document.getElementById("effect");
+    const ctx = canvas.getContext("2d");
+
+    function resizeCanvas() {
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = window.innerWidth * ratio;
+      canvas.height = window.innerHeight * ratio;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    const mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+
+    window.addEventListener("pointermove", event => {
+      mouse.x = event.clientX;
+      mouse.y = event.clientY;
+    });
+
+    // 무지개 점
+    const dots = Array.from({ length: 150 }, (_, i) => ({
+      x: mouse.x,
+      y: mouse.y,
+      vx: 0,
+      vy: 0,
+      size: Math.random() * 1.5 + 1,
+      angle: Math.random() * Math.PI * 2,
+      radius: Math.random() * 60,
+      pull: Math.random() * 0.02 + 0.005,
+      hue: i * (360 / 150)
+    }));
+
+    // 눈송이
+    const snows = Array.from({ length: 100 }, () => ({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      size: Math.random() * 2 + 1,
+      speed: Math.random() * 1 + 0.4,
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    function drawCircle(x, y, size, color, blur) {
+      ctx.beginPath();
+      ctx.arc(x, y, size, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = blur;
+      ctx.fill();
+    }
+
+    function animate(time) {
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      for (const snow of snows) {
+        snow.y += snow.speed;
+        snow.x += Math.sin(time * 0.001 + snow.phase) * 0.5; // 좌우로 살랑살랑
+
+        // 바닥에 닿으면 다시 위에서 시작
+        if (snow.y > window.innerHeight) {
+          snow.y = -5;
+          snow.x = Math.random() * window.innerWidth;
+        }
+        drawCircle(snow.x, snow.y, snow.size, "rgba(255, 255, 255, 0.8)", 6);
+      }
+
+      for (const dot of dots) {
+        dot.angle += 0.03;
+        const targetX = mouse.x + Math.cos(dot.angle) * dot.radius;
+        const targetY = mouse.y + Math.sin(dot.angle) * dot.radius;
+
+        dot.vx = (dot.vx + (targetX - dot.x) * dot.pull) * 0.9;
+        dot.vy = (dot.vy + (targetY - dot.y) * dot.pull) * 0.9;
+        dot.x += dot.vx;
+        dot.y += dot.vy;
+
+        const color = `hsl(${(dot.hue + time * 0.1) % 360}, 100%, 65%)`;
+        drawCircle(dot.x, dot.y, dot.size, color, 12);
+      }
+
+      requestAnimationFrame(animate);
+    }
+    requestAnimationFrame(animate);
   </script>
 </body>
 </html>
