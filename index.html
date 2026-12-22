@@ -3,58 +3,54 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>🎄 당곡고등학교 크리스마스 급식</title>
+  <title>당곡고등학교 크리스마스 급식</title>
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
       padding: 24px 16px;
-      font-family: system-ui, "Malgun Gothic", sans-serif;
       background: #000;
       color: #fff8e7;
+      font-family: system-ui, "Malgun Gothic", sans-serif;
     }
     #effect {
       position: fixed;
-      top: 0;
-      left: 0;
+      inset: 0;
       width: 100%;
       height: 100%;
       pointer-events: none;
-      z-index: 10;
+      z-index: 1;
     }
     main {
       max-width: 420px;
       margin: 0 auto;
       padding: 24px;
+      text-align: center;
       background: #0f2e1f;
       border: 4px solid #c62828;
       border-radius: 16px;
-      box-shadow: 0 0 24px rgba(255, 215, 0, 0.35);
-      text-align: center;
+      box-shadow: 0 0 24px #ffd54f44;
     }
     h1 { font-size: 1.4rem; color: #ffd54f; }
     input { font: inherit; padding: 8px 12px; color-scheme: dark; }
     ul { list-style: none; padding: 0; }
     li { padding: 10px; border-bottom: 1px dashed #66bb6a; }
-    li::before { content: "🎁 "; }
     #calorie { font-weight: bold; color: #ffd54f; }
-    .lights { display: flex; justify-content: space-between; }
+    .lights { display: flex; justify-content: space-around; }
     .lights span {
-      width: 12px;
-      height: 12px;
+      width: 10px;
+      height: 10px;
       border-radius: 50%;
-      background: #ff5252;
-      box-shadow: 0 0 10px 3px #ff5252;
-      animation: blink 1.2s infinite alternate;
+      color: #ff6961;
+      background: currentColor;
+      box-shadow: 0 0 10px currentColor;
     }
-    .lights span:nth-child(even) {
-      background: #ffd54f;
-      box-shadow: 0 0 10px 3px #ffd54f;
-      animation-delay: 0.6s;
-    }
-    @keyframes blink { to { opacity: 0.25; } }
+    .lights span:nth-child(even) { color: #ffd54f; }
     .trees { font-size: 2rem; margin-top: 16px; }
+    @media (prefers-reduced-motion: reduce) {
+      #effect { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -63,11 +59,9 @@
   <main>
     <div class="lights" aria-hidden="true">
       <span></span><span></span><span></span><span></span>
-      <span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span>
     </div>
-
-    <h1>🎅 당곡고 크리스마스 점심 🔔</h1>
-
+    <h1>🎄 당곡고 크리스마스 점심</h1>
     <label for="date">날짜 선택</label>
     <input type="date" id="date">
 
@@ -76,19 +70,16 @@
       <ul id="menu"></ul>
       <p id="calorie"></p>
     </div>
-
     <div class="trees" aria-hidden="true">🎄 ⛄ 🎄</div>
   </main>
 
   <script>
-    // ───── 급식 ─────
-    const API_URL = "https://open.neis.go.kr/hub/mealServiceDietInfo";
-
-    const dateInput = document.getElementById("date");
-    const message = document.getElementById("message");
-    const menu = document.getElementById("menu");
-    const calorie = document.getElementById("calorie");
-
+    // ── 급식 조회 ──
+    const api = "https://open.neis.go.kr/hub/mealServiceDietInfo";
+    const dateInput = document.querySelector("#date");
+    const message = document.querySelector("#message");
+    const menu = document.querySelector("#menu");
+    const calorie = document.querySelector("#calorie");
     let latestRequest = 0;
 
     function getKoreaToday() {
@@ -98,62 +89,51 @@
         month: "2-digit",
         day: "2-digit"
       }).formatToParts(new Date());
-
       const get = type => parts.find(part => part.type === type).value;
       return `${get("year")}-${get("month")}-${get("day")}`;
     }
 
-    function parseMenu(text) {
-      return text
-        .split(/<br\s*\/?>/i)
-        .map(item => item.replace(/\s*\(\s*\d[\d.\s]*\)/g, "").trim())
-        .filter(item => item !== "");
-    }
-
     async function loadMeal(date) {
       const requestId = ++latestRequest;
-
-      menu.innerHTML = "";
+      menu.replaceChildren();
       calorie.textContent = "";
+      message.textContent = date
+        ? "급식 정보를 불러오는 중…"
+        : "날짜를 선택해 주세요.";
+      if (!date) return;
 
-      if (!date) {
-        message.textContent = "날짜를 선택해 주세요.";
-        return;
-      }
-
-      message.textContent = "급식 정보를 불러오는 중...";
-
+      const day = date.replace(/-/g, "");
       const params = new URLSearchParams({
         Type: "json",
         ATPT_OFCDC_SC_CODE: "B10",
         SD_SCHUL_CODE: "7010073",
         MMEAL_SC_CODE: "2",
-        MLSV_YMD: date.replaceAll("-", "")
+        MLSV_YMD: day
       });
 
       try {
-        const response = await fetch(`${API_URL}?${params}`);
-        if (!response.ok) throw new Error(`HTTP 오류 ${response.status}`);
+        const response = await fetch(`${api}?${params}`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
-
         if (requestId !== latestRequest) return;
 
-        if (!data.mealServiceDietInfo) {
-          if (data.RESULT && data.RESULT.CODE === "INFO-200") {
-            message.textContent = "이날은 급식 정보가 없어요. ⛄";
-            return;
-          }
-          throw new Error(data.RESULT ? data.RESULT.MESSAGE : "알 수 없는 응답");
+        if (data.RESULT?.CODE === "INFO-200") {
+          message.textContent = "이날은 급식 정보가 없어요. ⛄";
+          return;
         }
 
-        const meal = data.mealServiceDietInfo[1].row[0];
+        const meal = data.mealServiceDietInfo?.[1]?.row?.find(
+          row => row.MLSV_YMD === day
+        );
+        if (!meal) throw new Error("예상과 다른 급식 응답");
 
-        for (const name of parseMenu(meal.DDISH_NM)) {
+        for (const item of meal.DDISH_NM.split(/<br\s*\/?>/i)) {
+          const name = item.replace(/\s*\(\s*\d[\d.\s]*\)\s*$/, "").trim();
+          if (!name) continue;
           const li = document.createElement("li");
           li.textContent = name;
-          menu.appendChild(li);
+          menu.append(li);
         }
-
         calorie.textContent = `칼로리: ${meal.CAL_INFO}`;
         message.textContent = "";
       } catch (error) {
@@ -164,93 +144,146 @@
     }
 
     dateInput.addEventListener("change", () => loadMeal(dateInput.value));
-
     dateInput.value = getKoreaToday();
     loadMeal(dateInput.value);
 
-    // ───── 화면 효과 ─────
-    const canvas = document.getElementById("effect");
+    // ── 눈과 무지개 불빛 ──
+    const canvas = document.querySelector("#effect");
     const ctx = canvas.getContext("2d");
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-    function resizeCanvas() {
-      const ratio = window.devicePixelRatio || 1;
-      canvas.width = window.innerWidth * ratio;
-      canvas.height = window.innerHeight * ratio;
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    }
-    window.addEventListener("resize", resizeCanvas);
-    resizeCanvas();
+    if (ctx) {
+      const DOT_COUNT = 220;
+      const CLICK_FORCE = 16;
+      const TAU = Math.PI * 2;
+      // 빨강 → 주황 → 노랑 → 초록 → 파랑 → 남색 → 보라 → 다시 빨강
+      const hues = [0, 30, 58, 120, 210, 240, 285, 360];
+      const pointer = { x: innerWidth / 2, y: innerHeight / 2 };
+      let width, height;
+      let frame = null;
+      let lastTime = null;
+      let scatterUntil = 0;
 
-    const mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+      function resize() {
+        width = canvas.clientWidth || innerWidth;
+        height = canvas.clientHeight || innerHeight;
+        const ratio = Math.min(devicePixelRatio || 1, 2);
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      }
 
-    window.addEventListener("pointermove", event => {
-      mouse.x = event.clientX;
-      mouse.y = event.clientY;
-    });
+      resize();
+      window.addEventListener("resize", resize);
 
-    // 무지개 점
-    const dots = Array.from({ length: 150 }, (_, i) => ({
-      x: mouse.x,
-      y: mouse.y,
-      vx: 0,
-      vy: 0,
-      size: Math.random() * 1.5 + 1,
-      angle: Math.random() * Math.PI * 2,
-      radius: Math.random() * 60,
-      pull: Math.random() * 0.02 + 0.005,
-      hue: i * (360 / 150)
-    }));
+      const dots = Array.from({ length: DOT_COUNT }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: 0,
+        vy: 0,
+        size: 0.8 + Math.random() * 1.4,
+        pull: 0.006 + Math.random() * 0.018,
+        // 고정된 작은 오차만 둬서 한 점에 완전히 겹치지 않게 해요.
+        offsetX: (Math.random() + Math.random() - 1) * 16,
+        offsetY: (Math.random() + Math.random() - 1) * 16,
+        phase: Math.random() * 7
+      }));
 
-    // 눈송이
-    const snows = Array.from({ length: 100 }, () => ({
-      x: Math.random() * window.innerWidth,
-      y: Math.random() * window.innerHeight,
-      size: Math.random() * 2 + 1,
-      speed: Math.random() * 1 + 0.4,
-      phase: Math.random() * Math.PI * 2
-    }));
+      const snow = Array.from({ length: 85 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        size: 0.7 + Math.random() * 1.9,
+        speed: 0.35 + Math.random() * 0.9,
+        phase: Math.random() * TAU
+      }));
 
-    function drawCircle(x, y, size, color, blur) {
-      ctx.beginPath();
-      ctx.arc(x, y, size, 0, Math.PI * 2);
-      ctx.fillStyle = color;
-      ctx.shadowColor = color;
-      ctx.shadowBlur = blur;
-      ctx.fill();
-    }
+      function movePointer(event) {
+        pointer.x = event.clientX;
+        pointer.y = event.clientY;
+      }
 
-    function animate(time) {
-      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      window.addEventListener("pointermove", movePointer);
+      window.addEventListener("click", event => {
+        if (reducedMotion.matches || event.detail === 0) return;
+        movePointer(event);
+        scatterUntil = performance.now() + 240;
 
-      for (const snow of snows) {
-        snow.y += snow.speed;
-        snow.x += Math.sin(time * 0.001 + snow.phase) * 0.5; // 좌우로 살랑살랑
-
-        // 바닥에 닿으면 다시 위에서 시작
-        if (snow.y > window.innerHeight) {
-          snow.y = -5;
-          snow.x = Math.random() * window.innerWidth;
+        for (const dot of dots) {
+          const dx = dot.x - pointer.x;
+          const dy = dot.y - pointer.y;
+          const distance = Math.hypot(dx, dy);
+          // 커서와 거의 겹친 점은 임의의 방향으로 밀어내요.
+          const angle = distance < 4 ? Math.random() * TAU : Math.atan2(dy, dx);
+          const speed = CLICK_FORCE * (0.4 + Math.random() * 0.6);
+          dot.vx = Math.cos(angle) * speed;
+          dot.vy = Math.sin(angle) * speed;
         }
-        drawCircle(snow.x, snow.y, snow.size, "rgba(255, 255, 255, 0.8)", 6);
+      });
+
+      function rainbow(time, phase) {
+        const position = (time / 500 + phase) % 7;
+        const i = Math.floor(position);
+        return hues[i] + (hues[i + 1] - hues[i]) * (position - i);
       }
 
-      for (const dot of dots) {
-        dot.angle += 0.03;
-        const targetX = mouse.x + Math.cos(dot.angle) * dot.radius;
-        const targetY = mouse.y + Math.sin(dot.angle) * dot.radius;
-
-        dot.vx = (dot.vx + (targetX - dot.x) * dot.pull) * 0.9;
-        dot.vy = (dot.vy + (targetY - dot.y) * dot.pull) * 0.9;
-        dot.x += dot.vx;
-        dot.y += dot.vy;
-
-        const color = `hsl(${(dot.hue + time * 0.1) % 360}, 100%, 65%)`;
-        drawCircle(dot.x, dot.y, dot.size, color, 12);
+      function circle(x, y, radius) {
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, TAU);
+        ctx.fill();
       }
 
-      requestAnimationFrame(animate);
+      function animate(time) {
+        const step = lastTime === null ? 1 : Math.min((time - lastTime) / 16.67, 2);
+        lastTime = time;
+        ctx.clearRect(0, 0, width, height);
+
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#ffffffbb";
+        for (const flake of snow) {
+          flake.y += flake.speed * step;
+          flake.x += Math.sin(time / 1000 + flake.phase) * 0.4 * step;
+          if (flake.y > height + 4) {
+            flake.y = -4;
+            flake.x = Math.random() * width;
+          }
+          circle(flake.x, flake.y, flake.size);
+        }
+
+        const scattering = time < scatterUntil;
+        const drag = Math.pow(scattering ? 0.95 : 0.78, step);
+
+        for (const dot of dots) {
+          // 클릭 직후에는 당기는 힘을 잠시 꺼서 퍼지는 모습이 보여요.
+          if (!scattering) {
+            dot.vx += (pointer.x + dot.offsetX - dot.x) * dot.pull * step;
+            dot.vy += (pointer.y + dot.offsetY - dot.y) * dot.pull * step;
+          }
+          dot.vx *= drag;
+          dot.vy *= drag;
+          dot.x += dot.vx * step;
+          dot.y += dot.vy * step;
+
+          const hue = rainbow(time, dot.phase);
+          ctx.fillStyle = `hsl(${hue}, 100%, 72%)`;
+          ctx.shadowColor = `hsl(${hue}, 100%, 55%)`;
+          ctx.shadowBlur = 9;
+          circle(dot.x, dot.y, dot.size);
+        }
+
+        frame = requestAnimationFrame(animate);
+      }
+
+      function updateMotion() {
+        if (frame !== null) cancelAnimationFrame(frame);
+        frame = null;
+        lastTime = null;
+        ctx.clearRect(0, 0, width, height);
+        if (!reducedMotion.matches) frame = requestAnimationFrame(animate);
+      }
+
+      reducedMotion.addEventListener("change", updateMotion);
+      updateMotion();
     }
-    requestAnimationFrame(animate);
   </script>
 </body>
 </html>
